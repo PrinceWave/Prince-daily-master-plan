@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prince's Daily Command Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07080d;
+  --s1:#0e0f18;
+  --s2:#13141f;
+  --s3:#1a1b2a;
+  --border:rgba(255,255,255,0.07);
+  --gold:#e8b84b;
+  --cyan:#38bdf8;
+  --violet:#8b5cf6;
+  --green:#22c55e;
+  --orange:#f97316;
+  --red:#ef4444;
+  --text:#dde0f0;
+  --muted:#555870;
+  --muted2:#8890aa;
+}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;overflow-x:hidden}
+
+/* Ambient glows */
+.glow-a{position:fixed;top:-20%;left:-10%;width:60vw;height:60vw;background:radial-gradient(circle,rgba(232,184,75,0.05) 0%,transparent 65%);pointer-events:none;z-index:0}
+.glow-b{position:fixed;bottom:-20%;right:-10%;width:50vw;height:50vw;background:radial-gradient(circle,rgba(56,189,248,0.05) 0%,transparent 65%);pointer-events:none;z-index:0}
+
+.wrap{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:36px 18px 80px}
+
+/* HEADER */
+header{margin-bottom:40px;animation:fadeD .7s ease both}
+.eyebrow{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.22em;color:var(--gold);text-transform:uppercase;margin-bottom:10px}
+h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(50px,10vw,84px);line-height:.95;letter-spacing:.02em;background:linear-gradient(140deg,#fff 20%,var(--muted2) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{margin-top:14px;font-size:13px;color:var(--muted2);font-weight:400;letter-spacing:.02em}
+.sub b{color:var(--gold);font-weight:600}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:32px;animation:fadeU .6s .1s ease both}
+.sc{background:var(--s2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;text-align:center}
+.sv{font-family:'Bebas Neue',sans-serif;font-size:30px;letter-spacing:.05em}
+.sl{font-size:10px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-top:2px;font-family:'DM Mono',monospace}
+
+/* DATE ROW */
+.date-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;animation:fadeU .6s .15s ease both;flex-wrap:wrap;gap:10px}
+.date-txt{font-family:'DM Mono',monospace;font-size:12px;color:var(--muted2)}
+.prog-wrap{display:flex;align-items:center;gap:10px}
+.prog-bar{width:130px;height:5px;background:var(--s3);border-radius:99px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--orange));border-radius:99px;transition:width .5s ease}
+.prog-pct{font-family:'DM Mono',monospace;font-size:11px;color:var(--gold)}
+
+/* SECTION HEADER */
+.sec-head{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin:30px 0 12px;display:flex;align-items:center;gap:12px}
+.sec-head::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* TASK */
+.task-list{display:flex;flex-direction:column;gap:8px}
+.task{
+  background:var(--s2);border:1px solid var(--border);border-radius:14px;
+  padding:16px 18px;display:grid;grid-template-columns:40px 1fr auto;
+  align-items:start;gap:12px;cursor:pointer;transition:all .2s ease;
+  position:relative;overflow:hidden;animation:fadeU .5s ease both
+}
+.task::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:99px 0 0 99px;background:var(--tc,var(--gold))}
+.task:hover{border-color:rgba(255,255,255,0.13);transform:translateX(4px);background:var(--s3)}
+.task.done{opacity:.38}
+.task.done .t-title{text-decoration:line-through;color:var(--muted)}
+
+.chk{width:22px;height:22px;border-radius:6px;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;transition:all .2s;background:transparent}
+.task.done .chk{background:var(--tc,var(--gold));border-color:transparent}
+.chk svg{display:none}
+.task.done .chk svg{display:block}
+
+.t-time{font-family:'DM Mono',monospace;font-size:10px;color:var(--tc,var(--gold));letter-spacing:.05em;margin-bottom:3px}
+.t-title{font-size:14px;font-weight:600;line-height:1.3;margin-bottom:3px}
+.t-desc{font-size:12px;color:var(--muted2);line-height:1.5;font-weight:400}
+.t-badge{font-size:9px;font-family:'DM Mono',monospace;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,0.05);color:var(--muted2);white-space:nowrap;letter-spacing:.06em;flex-shrink:0;margin-top:2px}
+
+/* HISTORY PANELS */
+.hist-section{margin-top:44px;animation:fadeU .6s .3s ease both}
+.hist-btn{width:100%;background:var(--s2);border:1px solid var(--border);border-radius:14px;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;color:var(--text);font-family:'Syne',sans-serif;font-size:14px;font-weight:600;transition:all .2s;margin-bottom:2px}
+.hist-btn:hover{border-color:rgba(255,255,255,0.15);background:var(--s3)}
+.hist-btn .arr{font-size:16px;transition:transform .3s;color:var(--muted2)}
+.hist-btn.open .arr{transform:rotate(180deg)}
+.hist-label{display:flex;align-items:center;gap:10px}
+.hist-icon{font-size:18px}
+
+.hist-body{display:none;background:var(--s1);border:1px solid var(--border);border-top:none;border-radius:0 0 14px 14px;overflow:hidden}
+.hist-body.open{display:block}
+
+/* Weekly rows */
+.week-row{display:flex;align-items:center;padding:13px 20px;border-bottom:1px solid var(--border);gap:12px;transition:background .15s}
+.week-row:last-child{border-bottom:none}
+.week-row:hover{background:var(--s2)}
+.wr-day{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted2);width:90px;flex-shrink:0}
+.wr-bar-wrap{flex:1;height:6px;background:var(--s3);border-radius:99px;overflow:hidden}
+.wr-bar{height:100%;border-radius:99px;transition:width .6s ease}
+.wr-pct{font-family:'DM Mono',monospace;font-size:11px;width:38px;text-align:right;flex-shrink:0}
+.wr-tasks{font-size:11px;color:var(--muted);width:60px;text-align:right;flex-shrink:0}
+
+/* Monthly grid */
+.month-grid{padding:20px}
+.month-title{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted2);letter-spacing:.1em;text-transform:uppercase;margin-bottom:14px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.cal-head{font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);text-align:center;letter-spacing:.08em;padding-bottom:4px}
+.cal-day{aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:10px;font-family:'DM Mono',monospace;position:relative;cursor:default}
+.cal-day.empty{background:transparent}
+.cal-day.no-data{background:var(--s3);color:var(--muted)}
+.cal-day.future{background:var(--s2);color:var(--muted);opacity:.4}
+.cal-day.today-mark{box-shadow:0 0 0 2px var(--gold)}
+.cal-day[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--s3);border:1px solid var(--border);padding:4px 8px;border-radius:6px;font-size:10px;white-space:nowrap;color:var(--text);z-index:10;pointer-events:none}
+
+.month-legend{display:flex;gap:16px;margin-top:14px;flex-wrap:wrap}
+.ml-item{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted2)}
+.ml-dot{width:10px;height:10px;border-radius:3px}
+
+/* Reset */
+.reset-btn{display:block;margin:28px auto 0;background:transparent;border:1px solid var(--border);color:var(--muted);padding:10px 28px;border-radius:99px;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.12em;cursor:pointer;transition:all .2s}
+.reset-btn:hover{border-color:var(--gold);color:var(--gold)}
+
+/* Legend */
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:36px;padding:18px;background:var(--s2);border:1px solid var(--border);border-radius:14px;animation:fadeU .6s .35s ease both}
+.leg-ttl{width:100%;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);font-family:'DM Mono',monospace;margin-bottom:6px}
+.leg-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted2)}
+.leg-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* Note */
+.midnight-note{text-align:center;font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);margin-top:20px;letter-spacing:.08em}
+
+@keyframes fadeD{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeU{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+
+@media(max-width:560px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .task{grid-template-columns:36px 1fr}
+  .t-badge{display:none}
+  h1{font-size:54px}
+}
+</style>
+</head>
+<body>
+<div class="glow-a"></div>
+<div class="glow-b"></div>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Daily Command Center · v2</div>
+  <h1>Prince's<br>Master Plan</h1>
+  <p class="sub">9:00 AM → 3:00 AM &nbsp;·&nbsp; <b>Auto-resets at midnight</b> &nbsp;·&nbsp; Logs saved daily</p>
+</header>
+
+<div class="stats">
+  <div class="sc"><div class="sv" id="s-total" style="color:var(--gold)">0</div><div class="sl">Total</div></div>
+  <div class="sc"><div class="sv" id="s-done" style="color:var(--green)">0</div><div class="sl">Done</div></div>
+  <div class="sc"><div class="sv" id="s-left" style="color:var(--cyan)">0</div><div class="sl">Left</div></div>
+  <div class="sc"><div class="sv" id="s-streak" style="color:var(--orange)">0</div><div class="sl">Streak 🔥</div></div>
+</div>
+
+<div class="date-row">
+  <div class="date-txt" id="date-txt"></div>
+  <div class="prog-wrap">
+    <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+    <div class="prog-pct" id="prog-pct">0%</div>
+  </div>
+</div>
+
+<div id="schedule-root"></div>
+
+<div class="legend">
+  <div class="leg-ttl">Categories</div>
+  <div class="leg-item"><div class="leg-dot" style="background:var(--gold)"></div>Morning / Life</div>
+  <div class="leg-item"><div class="leg-dot" style="background:var(--green)"></div>Data Analytics</div>
+  <div class="leg-item"><div class="leg-dot" style="background:var(--cyan)"></div>Forex / Trading</div>
+  <div class="leg-item"><div class="leg-dot" style="background:var(--violet)"></div>AI / YouTube</div>
+  <div class="leg-item"><div class="leg-dot" style="background:var(--orange)"></div>Wind Down</div>
+</div>
+
+<!-- HISTORY -->
+<div class="hist-section">
+
+  <!-- Weekly -->
+  <div style="margin-bottom:8px">
+    <button class="hist-btn" onclick="toggleHist('week')">
+      <div class="hist-label"><span class="hist-icon">📅</span> Weekly Summary — Last 7 Days</div>
+      <span class="arr" id="arr-week">▾</span>
+    </button>
+    <div class="hist-body" id="body-week"></div>
+  </div>
+
+  <!-- Monthly -->
+  <div>
+    <button class="hist-btn" onclick="toggleHist('month')">
+      <div class="hist-label"><span class="hist-icon">📆</span> Monthly Calendar — This Month</div>
+      <span class="arr" id="arr-month">▾</span>
+    </button>
+    <div class="hist-body" id="body-month"></div>
+  </div>
+
+</div>
+
+<button class="reset-btn" onclick="resetToday()">↺ Reset Today's Tasks</button>
+<p class="midnight-note">✦ Tasks auto-reset at midnight · Your history is saved automatically ✦</p>
+
+</div>
+
+<script>
+// ─── SCHEDULE DATA ───────────────────────────────────────────────────────────
+const SCHEDULE = [
+  {
+    section:"🌅 Morning Routine",
+    tasks:[
+      {time:"9:00 – 9:30 AM", title:"Wake Up & Body Reset", desc:"Shower, brush teeth, get dressed. No phone — start clean.", tag:"LIFE", c:"var(--gold)"},
+      {time:"9:30 – 10:00 AM", title:"Breakfast & Coffee", desc:"Cook a proper meal. Fuel your brain before the first block.", tag:"LIFE", c:"var(--gold)"},
+      {time:"10:00 – 10:30 AM", title:"Daily Review & Intentions", desc:"Open this list. Set your top 3 wins for the day. Light stretch or prayer.", tag:"LIFE", c:"var(--gold)"},
+      {time:"10:30 – 11:00 AM", title:"Free Buffer / Admin", desc:"Handle urgent messages, quick errands, or prep workspace. Ease in.", tag:"LIFE", c:"var(--gold)"},
+    ]
+  },
+  {
+    section:"📊 Data Analytics — 1hr 30min",
+    tasks:[
+      {time:"11:00 – 11:45 AM", title:"Excel Learning Session", desc:"Study one concept: formulas, pivot tables, VLOOKUP, Power Query, charts. No skipping.", tag:"DATA", c:"var(--green)"},
+      {time:"11:45 AM – 12:30 PM", title:"Excel Practice & Build", desc:"Apply what you just learned. Build a real mini project, dashboard, or solve a dataset problem.", tag:"DATA", c:"var(--green)"},
+    ]
+  },
+  {
+    section:"☀️ Midday Break",
+    tasks:[
+      {time:"12:30 – 1:00 PM", title:"Lunch Break", desc:"Cook and eat properly. Step away from the screen. Recharge.", tag:"LIFE", c:"var(--gold)"},
+    ]
+  },
+  {
+    section:"📈 Forex & Trading (TA) — 1hr 30min",
+    tasks:[
+      {time:"1:00 – 1:45 PM", title:"TA Deep Study", desc:"One concept per session: SMC, liquidity, structure, supply & demand, Fibonacci. Take written notes.", tag:"FOREX", c:"var(--cyan)"},
+      {time:"1:45 – 2:30 PM", title:"Chart Practice & Journaling", desc:"Mark up live charts (GBP/USD, EUR/USD, Gold). Backtest, log observations, review setups.", tag:"FOREX", c:"var(--cyan)"},
+    ]
+  },
+  {
+    section:"⚡ Pre-YouTube Buffer",
+    tasks:[
+      {time:"2:30 – 3:00 PM", title:"Break + Prop Firm Research", desc:"Rest 15 min, then spend 15 min comparing FTMO / The5ers / Funding Pips. Track your shortlist.", tag:"FOREX", c:"var(--cyan)"},
+    ]
+  },
+  {
+    section:"🎬 AI YouTube Automation — 1hr 30min",
+    tasks:[
+      {time:"3:00 – 3:30 PM", title:"Content Planning & Scripting", desc:"Plan your next Veinstone Echo or Boppity Kids video. Write lyrics, brief, or storyboard.", tag:"YT", c:"var(--violet)"},
+      {time:"3:30 – 4:00 PM", title:"AI Generation Session", desc:"Run Suno prompts, generate visuals, build video assets. Push one full asset per session.", tag:"YT", c:"var(--violet)"},
+      {time:"4:00 – 4:30 PM", title:"Edit, Finalise & Upload", desc:"Edit footage, add logo watermark, write SEO description and title. Schedule or publish.", tag:"YT", c:"var(--violet)"},
+    ]
+  },
+  {
+    section:"🍽️ Dinner & Full Reset",
+    tasks:[
+      {time:"4:30 – 5:30 PM", title:"Dinner Break", desc:"Cook, eat, fully disconnect. Walk if you can. This is your longest break — use it.", tag:"LIFE", c:"var(--gold)"},
+    ]
+  },
+  {
+    section:"🌆 Free Hours — Do What You Want",
+    tasks:[
+      {time:"5:30 – 10:00 PM", title:"Free Time Block (4.5 hrs)", desc:"Rest, socialize, run errands, watch content, work on anything extra — these hours are yours until you're ready to add more skill time.", tag:"FREE", c:"var(--muted2)"},
+    ]
+  },
+  {
+    section:"🌙 Late Night Wind Down",
+    tasks:[
+      {time:"10:00 – 11:00 PM", title:"Optional: Extra Skill Top-Up", desc:"If energy allows — revisit your weakest block today. Never forced, always optional.", tag:"GROWTH", c:"var(--green)"},
+      {time:"11:00 PM – 12:00 AM", title:"Admin, Chores & Personal", desc:"Laundry, messages, finances, planning for tomorrow. Handle life logistics.", tag:"LIFE", c:"var(--gold)"},
+      {time:"12:00 – 1:00 AM", title:"Daily Review & Journal", desc:"What did you complete? What score do you give today? Log your trading journal. Reflect.", tag:"REFLECT", c:"var(--orange)"},
+      {time:"1:00 – 3:00 AM", title:"Decompress & Wind Down", desc:"No hard screen time. Light reading, prayer, gratitude, stretching. Prepare your mind for sleep.", tag:"REST", c:"var(--orange)"},
+    ]
+  }
+];
+
+// ─── STORAGE KEYS ─────────────────────────────────────────────────────────────
+const TODAY_KEY   = () => 'ptasks_today_' + dateStr(new Date());
+const LOG_PREFIX  = 'ptasks_log_';
+const LAST_KEY    = 'ptasks_last_date';
+
+function dateStr(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function pad(n){ return n<10?'0'+n:n; }
+
+function allTaskIds(){
+  const ids=[];
+  SCHEDULE.forEach((b,bi)=>b.tasks.forEach((_,ti)=>ids.push(bi+'-'+ti)));
+  return ids;
+}
+
+// Load today's state; auto-reset if new day
+function loadToday(){
+  const last = localStorage.getItem(LAST_KEY);
+  const today = dateStr(new Date());
+  if(last && last !== today){
+    // Save yesterday's log if not already saved
+    const yState = JSON.parse(localStorage.getItem('ptasks_today_'+last)||'{}');
+    saveLog(last, yState);
+    // Don't clear today key — it might not exist yet
+  }
+  localStorage.setItem(LAST_KEY, today);
+  return JSON.parse(localStorage.getItem(TODAY_KEY())||'{}');
+}
+
+function saveToday(state){
+  localStorage.setItem(TODAY_KEY(), JSON.stringify(state));
+  // Also save log for today so history is live
+  saveLog(dateStr(new Date()), state);
+}
+
+function saveLog(ds, state){
+  const total = allTaskIds().length;
+  const done  = Object.keys(state).filter(k=>state[k]).length;
+  const existing = JSON.parse(localStorage.getItem(LOG_PREFIX+ds)||'null');
+  // Only update if new data is better or no existing
+  if(!existing || done >= (existing.done||0)){
+    localStorage.setItem(LOG_PREFIX+ds, JSON.stringify({done,total}));
+  }
+}
+
+function getLog(ds){
+  const raw = localStorage.getItem(LOG_PREFIX+ds);
+  return raw ? JSON.parse(raw) : null;
+}
+
+function resetToday(){
+  if(!confirm('Reset all tasks for today?')) return;
+  localStorage.removeItem(TODAY_KEY());
+  render();
+}
+
+// ─── RENDER SCHEDULE ──────────────────────────────────────────────────────────
+function render(){
+  const state = loadToday();
+  const root  = document.getElementById('schedule-root');
+  root.innerHTML='';
+
+  const ids = allTaskIds();
+  const totalTasks = ids.length;
+  let doneTasks = 0;
+
+  SCHEDULE.forEach((block,bi)=>{
+    const sh = document.createElement('div');
+    sh.className='sec-head';
+    sh.textContent=block.section;
+    root.appendChild(sh);
+
+    const list = document.createElement('div');
+    list.className='task-list';
+
+    block.tasks.forEach((t,ti)=>{
+      const id=`${bi}-${ti}`;
+      const done=!!state[id];
+      if(done) doneTasks++;
+
+      const div=document.createElement('div');
+      div.className='task'+(done?' done':'');
+      div.style.setProperty('--tc',t.c);
+      div.style.animationDelay=((bi*4+ti)*0.035)+'s';
+      div.innerHTML=`
+        <div class="chk">
+          <svg width="11" height="9" viewBox="0 0 11 9" fill="none">
+            <path d="M1 4.5L4 7.5L10 1" stroke="#07080d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="t-time">${t.time}</div>
+          <div class="t-title">${t.title}</div>
+          <div class="t-desc">${t.desc}</div>
+        </div>
+        <div class="t-badge">${t.tag}</div>`;
+      div.addEventListener('click',()=>{
+        const s=loadToday();
+        if(s[id]) delete s[id]; else s[id]=true;
+        saveToday(s);
+        render();
+        refreshHistory();
+      });
+      list.appendChild(div);
+    });
+    root.appendChild(list);
+  });
+
+  // Stats
+  const pct = totalTasks ? Math.round(doneTasks/totalTasks*100) : 0;
+  document.getElementById('s-total').textContent=totalTasks;
+  document.getElementById('s-done').textContent=doneTasks;
+  document.getElementById('s-left').textContent=totalTasks-doneTasks;
+  document.getElementById('s-streak').textContent=calcStreak();
+  document.getElementById('prog-fill').style.width=pct+'%';
+  document.getElementById('prog-pct').textContent=pct+'%';
+
+  // Date
+  const now=new Date();
+  document.getElementById('date-txt').textContent=now.toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+}
+
+// ─── STREAK ───────────────────────────────────────────────────────────────────
+function calcStreak(){
+  let streak=0;
+  const today=new Date();
+  for(let i=1;i<=60;i++){
+    const d=new Date(today); d.setDate(d.getDate()-i);
+    const ds=dateStr(d);
+    const log=getLog(ds);
+    if(log && log.done>0 && log.done>=log.total*0.5) streak++;
+    else break;
+  }
+  return streak;
+}
+
+// ─── HISTORY TOGGLE ───────────────────────────────────────────────────────────
+function toggleHist(type){
+  const body=document.getElementById('body-'+type);
+  const btn=document.getElementById('arr-'+type);
+  const isOpen=body.classList.contains('open');
+  body.classList.toggle('open',!isOpen);
+  btn.closest('.hist-btn').classList.toggle('open',!isOpen);
+  if(!isOpen){
+    if(type==='week') renderWeek();
+    else renderMonth();
+  }
+}
+
+function refreshHistory(){
+  const wb=document.getElementById('body-week');
+  const mb=document.getElementById('body-month');
+  if(wb.classList.contains('open')) renderWeek();
+  if(mb.classList.contains('open')) renderMonth();
+}
+
+// ─── WEEKLY ───────────────────────────────────────────────────────────────────
+function renderWeek(){
+  const body=document.getElementById('body-week');
+  const today=new Date();
+  const rows=[];
+  for(let i=6;i>=0;i--){
+    const d=new Date(today); d.setDate(d.getDate()-i);
+    const ds=dateStr(d);
+    const isToday=i===0;
+    let log=getLog(ds);
+    // For today use live state
+    if(isToday){
+      const s=loadToday();
+      const done=Object.keys(s).filter(k=>s[k]).length;
+      const total=allTaskIds().length;
+      log={done,total};
+    }
+    const dayName=d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+    const pct=log&&log.total?Math.round(log.done/log.total*100):0;
+    const barColor=pct>=80?'var(--green)':pct>=50?'var(--gold)':pct>0?'var(--orange)':'var(--s3)';
+    rows.push(`
+      <div class="week-row">
+        <div class="wr-day">${dayName}${isToday?' <span style="color:var(--gold)">●</span>':''}</div>
+        <div class="wr-bar-wrap"><div class="wr-bar" style="width:${pct}%;background:${barColor}"></div></div>
+        <div class="wr-pct" style="color:${barColor}">${log?pct+'%':'—'}</div>
+        <div class="wr-tasks">${log?log.done+'/'+log.total:'no data'}</div>
+      </div>`);
+  }
+  body.innerHTML=rows.join('');
+}
+
+// ─── MONTHLY ──────────────────────────────────────────────────────────────────
+function renderMonth(){
+  const body=document.getElementById('body-month');
+  const today=new Date();
+  const year=today.getFullYear();
+  const month=today.getMonth();
+  const monthName=today.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  const firstDay=new Date(year,month,1).getDay();
+  const daysInMonth=new Date(year,month+1,0).getDate();
+  const todayDs=dateStr(today);
+
+  const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  let html=`<div class="month-grid"><div class="month-title">${monthName}</div><div class="cal-grid">`;
+  days.forEach(d=>{ html+=`<div class="cal-head">${d}</div>`; });
+  for(let e=0;e<firstDay;e++) html+=`<div class="cal-day empty"></div>`;
+
+  for(let day=1;day<=daysInMonth;day++){
+    const d=new Date(year,month,day);
+    const ds=dateStr(d);
+    const isFuture=ds>todayDs;
+    const isToday=ds===todayDs;
+    let log=getLog(ds);
+    if(isToday){
+      const s=loadToday();
+      const done=Object.keys(s).filter(k=>s[k]).length;
+      const total=allTaskIds().length;
+      log={done,total};
+    }
+    const pct=log&&log.total?Math.round(log.done/log.total*100):null;
+    let bg,clr,tip;
+    if(isFuture){bg='var(--s2)';clr='var(--muted)';tip='';}
+    else if(pct===null){bg='var(--s3)';clr='var(--muted)';tip='No data';}
+    else if(pct>=80){bg='rgba(34,197,94,0.25)';clr='var(--green)';tip=`${pct}% · ${log.done}/${log.total} tasks`;}
+    else if(pct>=50){bg='rgba(232,184,75,0.2)';clr='var(--gold)';tip=`${pct}% · ${log.done}/${log.total} tasks`;}
+    else if(pct>0){bg='rgba(249,115,22,0.2)';clr='var(--orange)';tip=`${pct}% · ${log.done}/${log.total} tasks`;}
+    else{bg='rgba(239,68,68,0.15)';clr='var(--red)';tip='0% · Not started';}
+
+    const todayCls=isToday?' today-mark':'';
+    const futureCls=isFuture?' future':'';
+    html+=`<div class="cal-day${todayCls}${futureCls}" style="background:${bg};color:${clr}" ${tip?`data-tip="${tip}"`:''}>
+      ${day}
+    </div>`;
+  }
+  html+=`</div>`;
+  html+=`<div class="month-legend">
+    <div class="ml-item"><div class="ml-dot" style="background:rgba(34,197,94,0.3)"></div>≥80% — Great</div>
+    <div class="ml-item"><div class="ml-dot" style="background:rgba(232,184,75,0.3)"></div>50–79% — Good</div>
+    <div class="ml-item"><div class="ml-dot" style="background:rgba(249,115,22,0.3)"></div>1–49% — Partial</div>
+    <div class="ml-item"><div class="ml-dot" style="background:rgba(239,68,68,0.2)"></div>0% — Missed</div>
+    <div class="ml-item"><div class="ml-dot" style="background:var(--s3)"></div>No data</div>
+  </div></div>`;
+  body.innerHTML=html;
+}
+
+// ─── MIDNIGHT AUTO-RESET CHECK ────────────────────────────────────────────────
+function checkMidnight(){
+  const last=localStorage.getItem(LAST_KEY);
+  const today=dateStr(new Date());
+  if(last && last!==today){
+    // Auto-save yesterday and refresh
+    render();
+  }
+}
+// Check every 60 seconds
+setInterval(checkMidnight, 60000);
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
